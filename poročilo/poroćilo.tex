@@ -1,0 +1,102 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage[slovene]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{subcaption}
+\usepackage{placeins}
+
+\title{Reševanje modelov A in B faznega polja z metodo končnih diferenc}
+\author{Aljaž Brodar}
+\date{\today}
+
+\begin{document}
+	
+	\maketitle
+	\newpage
+	\tableofcontents
+	\newpage
+	
+	% ============================================================
+	\section{Matematični model}
+	
+	\subsection{Funkcional proste energije}
+	% F[phi], gostota proste energije (dvojna jama + gradientni člen)
+	
+	\subsection{Variacijski odvod}
+	% dF/dphi
+	
+	\subsection{Model A (Allen--Cahn)}
+	% enačba, neohranjeno polje
+	
+	\subsection{Model B (Cahn--Hilliard)}
+	% enačba, ohranjeno polje
+	
+	\subsection{Domena, začetni in robni pogoji}
+	% L = 80, periodični robovi, Gaussov šum (povprečje 0, sigma = 0,001)
+	
+	% ============================================================
+	\section{Numerična metoda}
+	
+	\subsection{Prostorska diskretizacija}
+	% centralne diference
+	
+	\subsection{Časovna diskretizacija}
+	% eksplicitna Eulerjeva shema
+	
+	\subsection{Periodični robni pogoji}
+	% navidezna vozlišča
+	
+	\subsection{Pogoj stabilnosti}
+	% omejitve za Delta t (A in B)
+	
+	% ============================================================
+	\section{Implementacija}
+	% zgradba programa v Fortranu, pomožno polje za model B, povezava na GitHub
+	
+	% ============================================================
+	\section{Rezultati}
+	
+	\subsection{Časovni razvoj modela A}
+	
+	\subsection{Časovni razvoj modela B}
+	
+	\subsection{Primerjava modelov}
+	
+	\subsection{Konvergenca}
+	% N = 100, 200, 400
+	
+	% Primer slike:
+	% \begin{figure}[htbp]
+		%     \centering
+		%     \includegraphics[width=0.8\textwidth]{slike/ime.png}
+		%     \caption{}
+		%     \label{fig:}
+		% \end{figure}
+	
+	% Primer tabele:
+	% \begin{table}[htbp]
+		%     \centering
+		%     \caption{}
+		%     \label{tab:}
+		%     \begin{tabular}{lcc}
+			%         \toprule
+			%          &  &  \\
+			%         \midrule
+			%          &  &  \\
+			%         \bottomrule
+			%     \end{tabular}
+		% \end{table}
+	
+	% ============================================================
+	\section{Zaključek}
+	
+	% ============================================================
+	\begin{thebibliography}{9}
+		\bibitem{provatas}
+		N. Provatas, K. Elder, \emph{Phase-Field Methods in Materials Science and Engineering}, Wiley-VCH, 2010.
+	\end{thebibliography}
+	
+\end{document}

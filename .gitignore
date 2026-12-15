@@ -1,0 +1,8 @@
+a.out
+Eksperimenti/
+*.data
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
