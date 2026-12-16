@@ -11,6 +11,9 @@
 \usetikzlibrary{patterns}
 \usepackage{algorithm}
 \usepackage[noend]{algpseudocode}
+\usepackage{listings}
+\renewcommand{\lstlistingname}{Izsek kode}
+\lstset{language=[95]Fortran, basicstyle=\ttfamily\footnotesize, columns=fullflexible, keepspaces=true, frame=single}
 \floatname{algorithm}{Algoritem}
 \algrenewcommand\algorithmicfor{\textbf{za}}
 \algrenewcommand\algorithmicdo{\textbf{naredi}}
@@ -44,9 +47,6 @@
 	
 	\subsection{Model B (Cahn--Hilliard)}
 	% enačba, ohranjeno polje
-	
-	\subsection{Domena, začetni in robni pogoji}
-	% L = 80, periodični robovi, Gaussov šum (povprečje 0, sigma = 0,001)
 	\newpage
 	% ============================================================
 	\section{Numerična metoda}
@@ -124,6 +124,7 @@
 			Z^n_{i,j} = {} &-\frac{\phi^n_{i+1,j} - 2\phi^n_{i,j} + \phi^n_{i-1,j}}{\Delta x^2} - \frac{\phi^n_{i,j+1} - 2\phi^n_{i,j} + \phi^n_{i,j-1}}{\Delta y^2} \\
 			&- \phi^n_{i,j} + \left(\phi^n_{i,j}\right)^3.
 		\end{split}
+		\label{eq:Z}
 	\end{equation}
 	Nato na $Z$ uporabimo še zunanji Laplaceov operator:
 	\begin{equation}
@@ -152,6 +153,7 @@
 			\phi^{n+1}_{i,j} = {} &\phi^n_{i,j} + \frac{\Delta t}{\Delta x^2} \left(\phi^n_{i+1,j} - 2\phi^n_{i,j} + \phi^n_{i-1,j}\right) \\
 			&+ \frac{\Delta t}{\Delta y^2} \left(\phi^n_{i,j+1} - 2\phi^n_{i,j} + \phi^n_{i,j-1}\right) + \Delta t \left(\phi^n_{i,j} - \left(\phi^n_{i,j}\right)^3\right).
 		\end{split}
+		\label{eq:posodobitevA}
 	\end{equation}
 	
 	Analogno velja za model B:
@@ -164,6 +166,7 @@
 			\phi^{n+1}_{i,j} = {} &\phi^n_{i,j} + \frac{\Delta t}{\Delta x^2} \left(Z^n_{i+1,j} - 2Z^n_{i,j} + Z^n_{i-1,j}\right) \\
 			&+ \frac{\Delta t}{\Delta y^2} \left(Z^n_{i,j+1} - 2Z^n_{i,j} + Z^n_{i,j-1}\right).
 		\end{split}
+		\label{eq:posodobitevB}
 	\end{equation}
 	
 	Shema je tako drugega reda natančnosti v prostoru, $O(\Delta x^2)$, in prvega reda v času, $O(\Delta t)$.
@@ -222,12 +225,15 @@
 	
 	Periodične robne pogoje implementiramo s pomočjo navideznih vozlišč kot je prikazano na sliki~\ref{fig:navidezna}. Navidezna vozlišča levega roba so kopija navadnih vozlišč desnega roba in navidezna vozlišča desnega roba so kopija navadnih vozlišč levega roba: 
 	\begin{equation}
-		\phi_{0,j} = \phi_{N,j}, \qquad \phi_{N+1,j} = \phi_{1,j}.
+		\phi_{0,j} = \phi_{N,j}, \qquad \phi_{N+1,j} = \phi_{1,j}, \qquad j = 1, \dots, N,
+		\label{eq:pbc_x}
 	\end{equation}
-	Analogno pravilo velja za $y$ smer: 
+	Analogno pravilo velja za $y$ smer:
 	\begin{equation}
-		\phi_{i,0} = \phi_{i,N}, \qquad \phi_{i,N+1} = \phi_{i,1}
+		\phi_{i,0} = \phi_{i,N}, \qquad \phi_{i,N+1} = \phi_{i,1}, \qquad i = 1, \dots, N.
+		\label{eq:pbc_y}
 	\end{equation}
+
 	
 	\begin{figure}[htbp]
 		\centering
@@ -252,7 +258,7 @@
 					\fill[gray!90] (\k, 2 + \d) circle (0.03);
 				}
 			}
-			% realna vozlisca
+			% navadna vozlisca
 			\foreach \i in {1, ..., 4} {
 				\foreach \j in {1, ..., 4} {
 					\fill (\i, \j) circle (0.07);
@@ -276,7 +282,7 @@
 			\node[below] at (2.5, -0.75) {$i$};
 			\node[left] at (-1.15, 2.5) {$j$};
 		\end{tikzpicture}
-		\caption{Mreža s periodičnimi robnimi pogoji. Polni krogi so realna vozlišča, prazni navidezna. Navidezni stolpec $i = 0$ je kopija stolpca $i = N$, stolpec $i = N+1$ pa kopija stolpca $i = 1$; v smeri $y$ velja analogno. Kotnih navideznih vozlišč ne potrebuje.}
+		\caption{Mreža s periodičnimi robnimi pogoji. Polni krogi so navadna vozlišča, prazni navidezna. Navidezni stolpec $i = 0$ je kopija stolpca $i = N$, stolpec $i = N+1$ pa kopija stolpca $i = 1$; v smeri $y$ velja analogno. Kotnih navideznih vozlišč ne potrebuje.}
 		\label{fig:navidezna}
 	\end{figure}
 	
@@ -331,7 +337,142 @@
 	V programu obeh modelov najprej določimo naslednje parametre. Začnemo z dolžino domene $L$, ki je enaka njeni višini $H$, zato je domena velikosti $L \times L$. Nato s parametroma \texttt{nx} in \texttt{ny} (\texttt{nx} $=$ \texttt{ny}) določimo število točk v vsaki smeri, vključno z navideznimi. Iz njiju izračunamo število točk brez navideznih, $N = \texttt{nx} - 2$. Zaradi periodičnih robnih pogojev je razmik med točkami enak $h = \Delta x = \Delta y = L/N$. Določiti moramo tudi končni čas $t_\mathrm{konec}$, do katerega računamo: v modelu A je $t_\mathrm{konec} = 500$, v modelu B pa $t_\mathrm{konec} = 100$. Nazadnje nastavimo časovni korak $\Delta t$ in število časovnih korakov $n_t$, kot smo opisali v razdelku~\ref{sec:stabilnost}.
 	
 	\subsection{Začetni pogoj}
+	Začetno fazno polje nastavimo kot
+	\begin{equation}
+		\phi(x, y, t = 0) = \eta,
+	\end{equation}
+	kjer je $\eta$ naključno število, izžrebano za vsako vozlišče posebej po Gaussovi porazdelitvi s povprečjem $0$ in standardnim odklonom $\sigma = 0{,}001$. Normalno porazdeljena števila dobimo iz enakomerno porazdeljenih z Box--Mullerjevim algoritmom.
+	
+	Če bi šum žrebali na vsaki mreži posebej, bi bil začetni pogoj pri vsakem $N$ drugačen. Pri vizualni konvergenčni študiji bi tako primerjali različne začetne pogoje namesto vpliva mreže. Zato šum izžrebamo le enkrat, na mreži z $N = 100$, in ga prenesemo na gostejše mreže: vsako vrednost prepišemo v blok $g \times g$ vozlišč, kjer je $g = N/100$ (slika~\ref{fig:bloki} in algoritem~\ref{alg:zacetni}). Tako vse tri mreže začnejo iz istega polja.
+	
+	\begin{figure}[htbp]
+		\centering
+		\begin{tikzpicture}[scale=0.9]
+			\definecolor{c1}{HTML}{D85A30}
+			\definecolor{c2}{HTML}{B5D4F4}
+			\definecolor{c3}{HTML}{378ADD}
+			\definecolor{c4}{HTML}{F5C4B3}
+			% vrednosti grobe mreze: (vrstica, stolpec) -> barva
+			\foreach \x/\g/\lab/\sub in {0/1/{N = 100}/{g = 1}, 4/2/{N = 200}/{g = 2}, 8/4/{N = 400}/{g = 4}} {
+				\pgfmathsetmacro{\n}{2*\g}
+				\pgfmathsetmacro{\s}{3/\n}
+				\foreach \i in {1, ..., \n} {
+					\foreach \j in {1, ..., \n} {
+						\pgfmathtruncatemacro{\bi}{(\i - 1)/\g}
+						\pgfmathtruncatemacro{\bj}{(\j - 1)/\g}
+						\pgfmathtruncatemacro{\b}{2*\bj + \bi}
+						\ifcase\b \def\barva{c1}\or \def\barva{c2}\or \def\barva{c3}\or \def\barva{c4}\fi
+						\fill[\barva, draw=white, line width=0.6pt] ({\x + (\i - 1)*\s}, {3 - \j*\s}) rectangle ++(\s, \s);
+					}
+				}
+				\node[below] at (\x + 1.5, -0.1) {$\lab$};
+				\node[below] at (\x + 1.5, -0.6) {\small $\sub$};
+			}
+			% vrednosti v grobi mrezi
+			\node[white] at (0.75, 2.25) {\footnotesize $+0{,}0009$};
+			\node at (2.25, 2.25) {\footnotesize $-0{,}0002$};
+			\node[white] at (0.75, 0.75) {\footnotesize $-0{,}0007$};
+			\node at (2.25, 0.75) {\footnotesize $+0{,}0003$};
+			% puscici
+			\draw[->, thick, gray] (3.15, 1.5) -- (3.85, 1.5);
+			\draw[->, thick, gray] (7.15, 1.5) -- (7.85, 1.5);
+		\end{tikzpicture}
+		\caption{Prenos šuma na gostejše mreže na izseku $2 \times 2$ vozlišč grobe mreže. Pri $N = 200$ vsako vrednost prepišemo v blok $2 \times 2$, pri $N = 400$ pa v blok $4 \times 4$ vozlišč, zato vse tri mreže začnejo iz istega polja.}
+		\label{fig:bloki}
+	\end{figure}
+	
+	\begin{algorithm}[htbp]
+		\caption{Začetni pogoj, enak na vseh mrežah.}
+		\label{alg:zacetni}
+		\begin{algorithmic}[1]
+			\Require število vozlišč $N \in \{100, 200, 400\}$, standardni odklon $\sigma$
+			\Ensure začetno polje $\phi$
+			\State $g \gets N/100$
+			\For{$i = 1, 1 + g, 1 + 2g, \dots, N - g + 1$}
+			\For{$j = 1, 1 + g, 1 + 2g, \dots, N - g + 1$}
+			\State $\eta \gets \sigma \cdot$ naključno število iz $\mathcal{N}(0, 1)$ \Comment{Box--Muller}
+			\For{$k = 0, \dots, g - 1$}
+			\For{$m = 0, \dots, g - 1$}
+			\State $\phi_{i+m,\,j+k} \gets \eta$ \Comment{blok $g \times g$}
+			\EndFor
+			\EndFor
+			\EndFor
+			\EndFor
+		\end{algorithmic}
+	\end{algorithm}
+	
 	\subsection{Algoritem}
+	Oba modela rešujemo v glavni zanki z $n_t$ časovnimi koraki (algoritma~\ref{alg:A} in~\ref{alg:B}). V vsakem koraku gremo čez vsa navadna vozlišča mreže in nove vrednosti izračunamo po enačbi~\eqref{eq:posodobitevA} za model A oziroma~\eqref{eq:posodobitevB} za model B. Na koncu koraka osvežimo navidezna vozlišča po enačbah~\eqref{eq:pbc_x} in~\eqref{eq:pbc_y}.
+	
+	Pri modelu B gremo v vsakem koraku čez mrežo dvakrat. V prvem prehodu izračunamo pomožno polje $Z$ po enačbi~\eqref{eq:Z} in osvežimo njegova navidezna vozlišča, saj jih zunanji Laplaceov operator potrebuje. V drugem prehodu iz $Z$ izračunamo novo fazno polje $\phi$ po enačbi~\eqref{eq:posodobitevB}, ponovno osvežimo navidezna vozlišča in nadaljujemo z naslednjim korakom.
+	
+	Zunanja zanka teče po stolpcih ($i$), notranja pa po vrsticah ($j$), ker Fortran hrani dvodimenzionalno tabelo stolpec za stolpcem. Tako zaporedno dostopamo do sosednjih pomnilniških lokacij.
+	
+	\begin{algorithm}[htbp]
+		\caption{Glavna zanka modela A.}
+		\label{alg:A}
+		\begin{algorithmic}[1]
+			\Require začetno polje $\phi^{\text{prej}}$ z navideznimi vozlišči, $\Delta t$, $n_t$
+			\Ensure fazno polje $\phi$ ob času $t_\mathrm{konec}$
+			\State $c_1 \gets \Delta t/\Delta x^2$, \quad $c_2 \gets \Delta t/\Delta y^2$
+			\For{$k = 1, \dots, n_t$}
+			\For{$i = 1, \dots, N$}
+			\For{$j = 1, \dots, N$} \Comment{enačba~\eqref{eq:posodobitevA}}
+			\State $\phi_{i,j} \gets \phi^{\text{prej}}_{i,j} + c_1\left(\phi^{\text{prej}}_{i+1,j} - 2\phi^{\text{prej}}_{i,j} + \phi^{\text{prej}}_{i-1,j}\right)$
+			\Statex \hspace{\algorithmicindent}\hspace{\algorithmicindent}\hspace{\algorithmicindent}\hspace{\algorithmicindent}\hspace{1.25cm}$+\, c_2\left(\phi^{\text{prej}}_{i,j+1} - 2\phi^{\text{prej}}_{i,j} + \phi^{\text{prej}}_{i,j-1}\right)$
+			\Statex \hspace{\algorithmicindent}\hspace{\algorithmicindent}\hspace{\algorithmicindent}\hspace{\algorithmicindent}\hspace{1.25cm}$+\, \Delta t\left(\phi^{\text{prej}}_{i,j} - \left(\phi^{\text{prej}}_{i,j}\right)^3\right)$
+			\EndFor
+			\EndFor
+			\For{$i = 1, \dots, N$} \Comment{enačba~\eqref{eq:pbc_y}}
+			\State $\phi_{i,0} \gets \phi_{i,N}$, \quad $\phi_{i,N+1} \gets \phi_{i,1}$
+			\EndFor
+			\For{$j = 1, \dots, N$} \Comment{enačba~\eqref{eq:pbc_x}}
+			\State $\phi_{0,j} \gets \phi_{N,j}$, \quad $\phi_{N+1,j} \gets \phi_{1,j}$
+			\EndFor
+			\State $\phi^{\text{prej}} \gets \phi$
+			\EndFor
+		\end{algorithmic}
+	\end{algorithm}
+	
+	\begin{algorithm}[htbp]
+		\caption{Glavna zanka modela B.}
+		\label{alg:B}
+		\begin{algorithmic}[1]
+			\Require začetno polje $\phi^{\text{prej}}$ z navideznimi vozlišči, $\Delta t$, $n_t$
+			\Ensure fazno polje $\phi$ ob času $t_\mathrm{konec}$
+			\State $c_1 \gets \Delta t/\Delta x^2$, \quad $c_2 \gets \Delta t/\Delta y^2$
+			\For{$k = 1, \dots, n_t$}
+			\For{$i = 1, \dots, N$}
+			\For{$j = 1, \dots, N$} \Comment{enačba~\eqref{eq:Z}}
+			\State $Z_{i,j} \gets -\dfrac{\phi^{\text{prej}}_{i+1,j} - 2\phi^{\text{prej}}_{i,j} + \phi^{\text{prej}}_{i-1,j}}{\Delta x^2} - \dfrac{\phi^{\text{prej}}_{i,j+1} - 2\phi^{\text{prej}}_{i,j} + \phi^{\text{prej}}_{i,j-1}}{\Delta y^2}$
+			\Statex \hspace{\algorithmicindent}\hspace{\algorithmicindent}\hspace{\algorithmicindent}\hspace{\algorithmicindent}\hspace{1.05cm}$-\, \phi^{\text{prej}}_{i,j} + \left(\phi^{\text{prej}}_{i,j}\right)^3$
+			\EndFor
+			\EndFor
+			\For{$i = 1, \dots, N$} \Comment{enačba~\eqref{eq:pbc_y}}
+			\State $Z_{i,0} \gets Z_{i,N}$, \quad $Z_{i,N+1} \gets Z_{i,1}$
+			\EndFor
+			\For{$j = 1, \dots, N$} \Comment{enačba~\eqref{eq:pbc_x}}
+			\State $Z_{0,j} \gets Z_{N,j}$, \quad $Z_{N+1,j} \gets Z_{1,j}$
+			\EndFor
+			\For{$i = 1, \dots, N$}
+			\For{$j = 1, \dots, N$} \Comment{enačba~\eqref{eq:posodobitevB}}
+			\State $\phi_{i,j} \gets \phi^{\text{prej}}_{i,j} + c_1\left(Z_{i+1,j} - 2Z_{i,j} + Z_{i-1,j}\right)$
+			\Statex \hspace{\algorithmicindent}\hspace{\algorithmicindent}\hspace{\algorithmicindent}\hspace{\algorithmicindent}\hspace{1.25cm}$+\, c_2\left(Z_{i,j+1} - 2Z_{i,j} + Z_{i,j-1}\right)$
+			\EndFor
+			\EndFor
+			\For{$i = 1, \dots, N$} \Comment{enačba~\eqref{eq:pbc_y}}
+			\State $\phi_{i,0} \gets \phi_{i,N}$, \quad $\phi_{i,N+1} \gets \phi_{i,1}$
+			\EndFor
+			\For{$j = 1, \dots, N$} \Comment{enačba~\eqref{eq:pbc_x}}
+			\State $\phi_{0,j} \gets \phi_{N,j}$, \quad $\phi_{N+1,j} \gets \phi_{1,j}$
+			\EndFor
+			\State $\phi^{\text{prej}} \gets \phi$
+			\EndFor
+		\end{algorithmic}
+	\end{algorithm}
+	
+	
+	
 	\newpage
 	% ============================================================
 	\section{Rezultati}
