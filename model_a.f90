@@ -26,8 +26,8 @@ program model_a
     character(len=64) :: filename
     ! inicializacija spremenljivk
     L = 80
-    nx = 402
-    ny = 402
+    nx = 102
+    ny = 102
     g = (nx - 2) / 100
     N = nx - 2
     h = L / N
@@ -36,7 +36,7 @@ program model_a
     allocate(F(1:ny, 1:nx))
     allocate(F_PREV(1:ny, 1:nx))
     t_end = 500
-    dt = 0.8_dp * ((h ** 2) / 4)
+    dt = 0.8 * ((h ** 2) / 4)
     nt = CEILING(t_end / dt)
     dt = t_end / nt ! popravek casovnega koraka
     c1 = dt / dx ** 2

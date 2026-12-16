@@ -5,8 +5,19 @@
 \usepackage{amsmath}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{subcaption}
+\usepackage{url}
 \usepackage{placeins}
+\usepackage{tikz}
+\usetikzlibrary{patterns}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\floatname{algorithm}{Algoritem}
+\algrenewcommand\algorithmicfor{\textbf{za}}
+\algrenewcommand\algorithmicdo{\textbf{naredi}}
+\algrenewcommand\algorithmicif{\textbf{če}}
+\algrenewcommand\algorithmicthen{\textbf{potem}}
+\algrenewcommand\algorithmicrequire{\textbf{Vhod:}}
+\algrenewcommand\algorithmicensure{\textbf{Izhod:}}
 
 \title{Reševanje modelov A in B faznega polja z metodo končnih diferenc}
 \author{Aljaž Brodar}
@@ -36,26 +47,292 @@
 	
 	\subsection{Domena, začetni in robni pogoji}
 	% L = 80, periodični robovi, Gaussov šum (povprečje 0, sigma = 0,001)
-	
+	\newpage
 	% ============================================================
 	\section{Numerična metoda}
-	
+	V tem razdelku opišemo uporabo centralnih diferenc za prostorsko diskretizacijo, eksplicitno Eulerjevo shemo za časovno diskretizacijo, periodične robne pogoje in pogoj stabilnosti. 
 	\subsection{Prostorska diskretizacija}
 	% centralne diference
+	Najprej zgradimo dvodimenzionalno mrežo diskretnih točk, na kateri računamo rešitev. Uporabimo dvodimenzionalno kartezično mrežo, ki jo sestavljata dve družini mrežnih črt, vzporednih s koordinatnima osema. V smeri $x$ diskretizacija uporablja črte $i = 1, \dots, N$, v smeri $y$ pa črte $j = 1, \dots, N$. Vsako vozlišče mreže ima tako dve prostorski koordinati, zato potrebujemo dva indeksa: po enega za vsako od črt, ki se v vozlišču sekata. Fazno polje v srednjem vozlišču na sliki~\ref{fig:mreza} na primer označimo s $\phi_{i,j}$.
+	\begin{figure}[htbp]
+		\centering
+		\begin{tikzpicture}[scale=1.6]
+			% osi
+			\draw[->] (0, 0) -- (4.2, 0) node[right] {$x$};
+			\draw[->] (0, 0) -- (0, 4.2) node[above] {$y$};
+			% mrezne crte (crtkane)
+			\foreach \k in {1, 2, 3} {
+				\draw[gray!50, dashed] (\k, 0.3) -- (\k, 3.7);
+				\draw[gray!50, dashed] (0.3, \k) -- (3.7, \k);
+			}
+			% oznake indeksov na oseh
+			\foreach \k/\lab in {1/{i-1}, 2/{i}, 3/{i+1}} {
+				\draw (\k, 0.08) -- (\k, -0.08) node[below] {$\lab$};
+			}
+			\foreach \k/\lab in {1/{j-1}, 2/{j}, 3/{j+1}} {
+				\draw (0.08, \k) -- (-0.08, \k) node[left] {$\lab$};
+			}
+			% vozlisca z oznakami
+			\foreach \a/\la in {1/{i-1}, 2/{i}, 3/{i+1}} {
+				\foreach \b/\lb in {1/{j-1}, 2/{j}, 3/{j+1}} {
+					\fill (\a, \b) circle (0.06);
+					\node[above, font=\footnotesize] at (\a, \b) {$\phi_{\la,\lb}$};
+				}
+			}
+		\end{tikzpicture}
+		\caption{Del dvodimenzionalne kartezične mreže: vozlišče $(i, j)$ in njegovi sosedje.}
+		\label{fig:mreza}
+	\end{figure}
+	
+	Razmik med sosednjima točkama je $h = L/N$, kjer je $L$ dolžina stranice domene in $N$ število točk v vsaki smeri. To sledi iz periodičnih robnih pogojev: točka $x = 0$ je enaka točki $x = L$ (in enako v smeri $y$), zato upoštevamo le eno od njiju. Podobno, kot če bi $N$ točk enakomerno postavili na krožnico: dobimo $N$ enakih odsekov.
+	
+	V modelu A neohranjenega faznega polja želimo diskretizirati enačbo
+	\begin{equation}
+		\frac{\partial \phi}{\partial t} = \nabla^2 \phi + \phi - \phi^3.
+	\end{equation}
+	Če Laplaceov operator razpišemo, jo lahko zapišemo kot
+	\begin{equation}
+		\frac{\partial \phi}{\partial t} = \frac{\partial^2 \phi}{\partial x^2} + \frac{\partial^2 \phi}{\partial y^2} + \phi - \phi^3.
+	\end{equation}
+	Druga odvoda diskretiziramo s centralnimi diferencami, v smeri $x$
+	\begin{equation}
+		\left. \frac{\partial^2 \phi}{\partial x^2} \right|_{i,j} = \frac{\phi_{i+1,j} - 2\phi_{i,j} + \phi_{i-1,j}}{\Delta x^2} + O(\Delta x^2),
+	\end{equation}
+	v smeri $y$ pa analogno. Laplaceov operator v vozlišču $(i,j)$ ob časovnem koraku $n$ je torej
+	\begin{equation}
+		\left. \nabla^2 \phi \right|^n_{i,j} \approx \frac{\phi^n_{i+1,j} - 2\phi^n_{i,j} + \phi^n_{i-1,j}}{\Delta x^2} + \frac{\phi^n_{i,j+1} - 2\phi^n_{i,j} + \phi^n_{i,j-1}}{\Delta y^2}.
+	\end{equation}
+	Desna stran enačbe Allen--Cahn je potem enaka
+	\begin{equation}
+		\begin{split}
+			&\frac{\phi^n_{i+1,j} - 2\phi^n_{i,j} + \phi^n_{i-1,j}}{\Delta x^2} + \frac{\phi^n_{i,j+1} - 2\phi^n_{i,j} + \phi^n_{i,j-1}}{\Delta y^2} \\
+			&+ \phi^n_{i,j} - \left(\phi^n_{i,j}\right)^3.
+		\end{split}
+	\end{equation}
+	
+	Podoben pristop uporabimo pri modelu B ohranjenega faznega polja, ki ga opisuje enačba
+	\begin{equation}
+		\frac{\partial \phi}{\partial t} = \nabla^2 \left(-\nabla^2 \phi - \phi + \phi^3\right).
+	\end{equation}
+	Tokrat Laplaceov operator nastopa dvakrat, zato enačbo diskretiziramo v dveh korakih. Najprej izraz v oklepaju označimo s pomožnim poljem $Z$:
+	\begin{equation}
+		Z = -\nabla^2 \phi - \phi + \phi^3.
+	\end{equation}
+	Njegova diskretizacija je
+	\begin{equation}
+		\begin{split}
+			Z^n_{i,j} = {} &-\frac{\phi^n_{i+1,j} - 2\phi^n_{i,j} + \phi^n_{i-1,j}}{\Delta x^2} - \frac{\phi^n_{i,j+1} - 2\phi^n_{i,j} + \phi^n_{i,j-1}}{\Delta y^2} \\
+			&- \phi^n_{i,j} + \left(\phi^n_{i,j}\right)^3.
+		\end{split}
+	\end{equation}
+	Nato na $Z$ uporabimo še zunanji Laplaceov operator:
+	\begin{equation}
+		\left. \nabla^2 Z \right|^n_{i,j} \approx \frac{Z^n_{i+1,j} - 2Z^n_{i,j} + Z^n_{i-1,j}}{\Delta x^2} + \frac{Z^n_{i,j+1} - 2Z^n_{i,j} + Z^n_{i,j-1}}{\Delta y^2}.
+	\end{equation}
+	Diskretizacijo obeh enačb dokončamo v naslednjem razdelku, kjer opišemo še eksplicitno Eulerjevo shemo.
 	
 	\subsection{Časovna diskretizacija}
 	% eksplicitna Eulerjeva shema
+	Časovni odvod aproksimiramo s premo diferenco, kar ustreza eksplicitni Eulerjevi metodi:
+	\begin{equation}
+		\frac{\partial \phi}{\partial t} \approx \frac{\phi^{n+1}_{i,j} - \phi^n_{i,j}}{\Delta t}.
+	\end{equation}
+	Sedaj lahko zapišemo končni diskretizirani enačbi obeh modelov in ju rešimo za $\phi^{n+1}_{i,j}$.
+	
+	Začnemo z modelom A:
+	\begin{equation}
+		\begin{split}
+			\frac{\phi^{n+1}_{i,j} - \phi^n_{i,j}}{\Delta t} = {} &\frac{\phi^n_{i+1,j} - 2\phi^n_{i,j} + \phi^n_{i-1,j}}{\Delta x^2} + \frac{\phi^n_{i,j+1} - 2\phi^n_{i,j} + \phi^n_{i,j-1}}{\Delta y^2} \\
+			&+ \phi^n_{i,j} - \left(\phi^n_{i,j}\right)^3,
+		\end{split}
+	\end{equation}
+	od koder izrazimo
+	\begin{equation}
+		\begin{split}
+			\phi^{n+1}_{i,j} = {} &\phi^n_{i,j} + \frac{\Delta t}{\Delta x^2} \left(\phi^n_{i+1,j} - 2\phi^n_{i,j} + \phi^n_{i-1,j}\right) \\
+			&+ \frac{\Delta t}{\Delta y^2} \left(\phi^n_{i,j+1} - 2\phi^n_{i,j} + \phi^n_{i,j-1}\right) + \Delta t \left(\phi^n_{i,j} - \left(\phi^n_{i,j}\right)^3\right).
+		\end{split}
+	\end{equation}
+	
+	Analogno velja za model B:
+	\begin{equation}
+		\frac{\phi^{n+1}_{i,j} - \phi^n_{i,j}}{\Delta t} = \frac{Z^n_{i+1,j} - 2Z^n_{i,j} + Z^n_{i-1,j}}{\Delta x^2} + \frac{Z^n_{i,j+1} - 2Z^n_{i,j} + Z^n_{i,j-1}}{\Delta y^2},
+	\end{equation}
+	od koder izrazimo
+	\begin{equation}
+		\begin{split}
+			\phi^{n+1}_{i,j} = {} &\phi^n_{i,j} + \frac{\Delta t}{\Delta x^2} \left(Z^n_{i+1,j} - 2Z^n_{i,j} + Z^n_{i-1,j}\right) \\
+			&+ \frac{\Delta t}{\Delta y^2} \left(Z^n_{i,j+1} - 2Z^n_{i,j} + Z^n_{i,j-1}\right).
+		\end{split}
+	\end{equation}
+	
+	Shema je tako drugega reda natančnosti v prostoru, $O(\Delta x^2)$, in prvega reda v času, $O(\Delta t)$.
 	
 	\subsection{Periodični robni pogoji}
 	% navidezna vozlišča
+	V nalogi uporabimo periodične robne pogoje. Ti so koristni, ko želimo modelirati večjo fizikalno domeno s simulacijo le na manjšem delu te domene. S takšnimi pogoji domena nima mej. Karkoli zapusti domeno z ene strani se pojavi preko nasprotne strani (slika~\ref{fig:pbc}). Če bi namesto tega uporabili neprepustne meje bi te popačile vzorec pri robovih domene. V modelu B skupna količina $\phi$ ostane enaka.
+	
+	\begin{figure}[htbp]
+		\centering
+		\begin{tikzpicture}[scale=1.0]
+			\def\L{3}
+			% vzorec v eni celici (nekaj domen); deli, ki segajo cez rob, se nadaljujejo na nasprotni strani
+			\newcommand{\vzorec}{%
+				\fill[rotate around={30:(0.8, 2.2)}] (0.8, 2.2) ellipse (0.55 and 0.3);
+				\fill (2.1, 1.9) circle (0.38);
+				\fill[rotate around={-20:(2.85, 0.7)}] (2.85, 0.7) ellipse (0.5 and 0.28);
+				\fill (1.2, 0.8) circle (0.22);
+				\fill[rotate around={70:(1.6, 2.95)}] (1.6, 2.95) ellipse (0.35 and 0.18);
+			}
+			% kopije v sosednjih celicah (svetlo)
+			\begin{scope}
+				\clip (-\L, -\L) rectangle (2*\L, 2*\L);
+				\foreach \a in {-2, ..., 2} {
+					\foreach \b in {-2, ..., 2} {
+						\begin{scope}[shift={(\a*\L, \b*\L)}, gray!35]
+							\vzorec
+						\end{scope}
+					}
+				}
+			\end{scope}
+			% osnovna celica (temno)
+			\begin{scope}
+				\clip (0, 0) rectangle (\L, \L);
+				\foreach \a in {-1, 0, 1} {
+					\foreach \b in {-1, 0, 1} {
+						\begin{scope}[shift={(\a*\L, \b*\L)}, blue!60!black]
+							\vzorec
+						\end{scope}
+					}
+				}
+			\end{scope}
+			% meje celic
+			\foreach \a in {-1, 0, 1, 2} {
+				\draw[gray, dashed] (\a*\L, -\L) -- (\a*\L, 2*\L);
+				\draw[gray, dashed] (-\L, \a*\L) -- (2*\L, \a*\L);
+			}
+			\draw[very thick] (0, 0) rectangle (\L, \L);
+			% izhod desno, vstop levo
+			\draw[-stealth, line width=1.2pt, red!70!black] (2.4, 1.45) -- (3.6, 1.45);
+			\draw[-stealth, line width=1.2pt, red!70!black] (-0.6, 1.45) -- (0.6, 1.45);
+		\end{tikzpicture}
+		\caption{Periodični robni pogoji: računsko območje (debel okvir) si predstavljamo kot eno celico neskončne mreže enakih kopij (svetlo). Kar zapusti območje na eni strani (puščica desno), vanj vstopi na nasprotni strani (puščica levo); domena, ki seka rob, se nadaljuje na nasprotnem robu.}
+		\label{fig:pbc}
+	\end{figure}
+	
+	Periodične robne pogoje implementiramo s pomočjo navideznih vozlišč kot je prikazano na sliki~\ref{fig:navidezna}. Navidezna vozlišča levega roba so kopija navadnih vozlišč desnega roba in navidezna vozlišča desnega roba so kopija navadnih vozlišč levega roba: 
+	\begin{equation}
+		\phi_{0,j} = \phi_{N,j}, \qquad \phi_{N+1,j} = \phi_{1,j}.
+	\end{equation}
+	Analogno pravilo velja za $y$ smer: 
+	\begin{equation}
+		\phi_{i,0} = \phi_{i,N}, \qquad \phi_{i,N+1} = \phi_{i,1}
+	\end{equation}
+	
+	\begin{figure}[htbp]
+		\centering
+		\begin{tikzpicture}[scale=1.1]
+			% pasova: stolpec N in njegova kopija (i = 0), stolpec 1 in njegova kopija (i = N+1)
+			\fill[blue!12, rounded corners=3pt] (-0.3, 0.6) rectangle (0.3, 4.4);
+			\fill[blue!12, rounded corners=3pt] (3.7, 0.6) rectangle (4.3, 4.4);
+			\fill[red!12, rounded corners=3pt] (0.7, 0.6) rectangle (1.3, 4.4);
+			\fill[red!12, rounded corners=3pt] (4.7, 0.6) rectangle (5.3, 4.4);
+			% domena
+			\draw[thick] (0.5, 0.5) rectangle (4.5, 4.5);
+			% mrezne crte; med stolpcema 2 in N-1 ter vrsticama 2 in N-1 je se vec vozlisc (tri pike)
+			\foreach \k in {1, ..., 4} {
+				\draw[gray!40] (0, \k) -- (2, \k);
+				\draw[gray!40] (3, \k) -- (5, \k);
+				\draw[gray!40] (\k, 0) -- (\k, 2);
+				\draw[gray!40] (\k, 3) -- (\k, 5);
+			}
+			\foreach \k in {0, ..., 5} {
+				\foreach \d in {0.3, 0.5, 0.7} {
+					\fill[gray!90] (2 + \d, \k) circle (0.03);
+					\fill[gray!90] (\k, 2 + \d) circle (0.03);
+				}
+			}
+			% realna vozlisca
+			\foreach \i in {1, ..., 4} {
+				\foreach \j in {1, ..., 4} {
+					\fill (\i, \j) circle (0.07);
+				}
+			}
+			% navidezna vozlisca (brez kotov)
+			\foreach \k in {1, ..., 4} {
+				\draw[fill=white] (0, \k) circle (0.07);
+				\draw[fill=white] (5, \k) circle (0.07);
+				\draw[fill=white] (\k, 0) circle (0.07);
+				\draw[fill=white] (\k, 5) circle (0.07);
+			}
+			% puscici: kopiranje
+			\draw[->, thick, blue!70!black] (4, 5.35) to[out=150, in=30] node[midway, above] {\small kopija} (0, 5.35);
+			\draw[->, thick, red!70!black] (1, 6.35) to[out=30, in=150] node[midway, above] {\small kopija} (5, 6.35);
+			% oznake indeksov
+			\foreach \k/\lab in {0/{0}, 1/{1}, 2/{2}, 3/{N-1}, 4/{N}, 5/{N+1}} {
+				\node[below, font=\small] at (\k, -0.25) {$\lab$};
+				\node[left, font=\small] at (-0.35, \k) {$\lab$};
+			}
+			\node[below] at (2.5, -0.75) {$i$};
+			\node[left] at (-1.15, 2.5) {$j$};
+		\end{tikzpicture}
+		\caption{Mreža s periodičnimi robnimi pogoji. Polni krogi so realna vozlišča, prazni navidezna. Navidezni stolpec $i = 0$ je kopija stolpca $i = N$, stolpec $i = N+1$ pa kopija stolpca $i = 1$; v smeri $y$ velja analogno. Kotnih navideznih vozlišč ne potrebuje.}
+		\label{fig:navidezna}
+	\end{figure}
+	
+	
 	
 	\subsection{Pogoj stabilnosti}
+	\label{sec:stabilnost}
 	% omejitve za Delta t (A in B)
+	Eksplicitna Eulerjeva shema je stabilna le, če je časovni korak dovolj majhen. Linearna stabilnostna analiza v dveh dimenzijah da za oba modela pogoja~\cite{provatas}
+	\begin{equation}
+		\Delta t < \frac{h^2}{4} \quad \text{(model A)}, \qquad \Delta t < \frac{h^4}{32} \quad \text{(model B)}.
+		\label{eq:stabilnost}
+	\end{equation}
+	Pogoja upoštevata le Laplaceov operator. Pri časovnem koraku točno na meji je bil model A nestabilen: po nastanku faz so vrednosti začele naraščati in dosegle NaN. Pri koraku, enakem $0{,}9$-kratniku meje, sta bila stabilna oba modela. Zato časovni korak izberemo z varnostnim faktorjem $0{,}8$:
+	\begin{equation}
+		\Delta t = 0{,}8 \cdot \frac{h^2}{4} \quad \text{(model A)}, \qquad \Delta t = 0{,}8 \cdot \frac{h^4}{32} \quad \text{(model B)},
+	\end{equation}
+	ki ima do meje še nekaj rezerve.
 	
+	Računamo do izbranega končnega časa $t_\mathrm{konec}$, zato število časovnih korakov določimo kot
+	\begin{equation}
+		n_t = \left\lceil \frac{t_\mathrm{konec}}{\Delta t} \right\rceil,
+	\end{equation}
+	časovni korak pa nato popravimo na $\Delta t = t_\mathrm{konec}/n_t$, tako da zadnji korak pade točno na $t_\mathrm{konec}$. Popravljeni korak je kvečjemu manjši, zato pogoj stabilnosti ostane izpolnjen. Uporabljene vrednosti so zbrane v tabeli~\ref{tab:koraki}.
+	
+	\begin{table}[htbp]
+		\centering
+		\begin{tabular}{cccccc}
+			\toprule
+			model & $N$ & $h$ & $\Delta t$ & $t_\mathrm{konec}$ & $n_t$ \\
+			\midrule
+			A & 100 & 0,8 & $1{,}280 \cdot 10^{-1}$ & 500 & 3\,907 \\
+			A & 200 & 0,4 & $3{,}200 \cdot 10^{-2}$ & 500 & 15\,625 \\
+			A & 400 & 0,2 & $8{,}000 \cdot 10^{-3}$ & 500 & 62\,500 \\
+			\midrule
+			B & 100 & 0,8 & $1{,}024 \cdot 10^{-2}$ & 100 & 9\,766 \\
+			B & 200 & 0,4 & $6{,}400 \cdot 10^{-4}$ & 100 & 156\,250 \\
+			B & 400 & 0,2 & $4{,}000 \cdot 10^{-5}$ & 100 & 2\,500\,000 \\
+			\bottomrule
+		\end{tabular}
+		\caption{Razmik med vozlišči, časovni korak in število časovnih korakov za oba modela in vse tri mreže.}
+		\label{tab:koraki}
+	\end{table}
+	
+	\newpage
 	% ============================================================
 	\section{Implementacija}
-	% zgradba programa v Fortranu, pomožno polje za model B, povezava na GitHub
+	\subsection{Orodja}
+	Numerično metodo implementiramo v jeziku Fortran, kjer smo pri prevajanju uporabili zastavico za optimizacijo \texttt{-O3 -march=native} in dvojno natančnost pri realnih številih. Na podlagi podatkov, generiranih s programom v Fortranu, ustvarimo diagrame s pomočjo jezika Python. Celotna izvorna koda je dostopna na \url{https://github.com/abrodar/fazno-polje}.
 	
+	\subsection{Vhodni podatki}
+	V programu obeh modelov najprej določimo naslednje parametre. Začnemo z dolžino domene $L$, ki je enaka njeni višini $H$, zato je domena velikosti $L \times L$. Nato s parametroma \texttt{nx} in \texttt{ny} (\texttt{nx} $=$ \texttt{ny}) določimo število točk v vsaki smeri, vključno z navideznimi. Iz njiju izračunamo število točk brez navideznih, $N = \texttt{nx} - 2$. Zaradi periodičnih robnih pogojev je razmik med točkami enak $h = \Delta x = \Delta y = L/N$. Določiti moramo tudi končni čas $t_\mathrm{konec}$, do katerega računamo: v modelu A je $t_\mathrm{konec} = 500$, v modelu B pa $t_\mathrm{konec} = 100$. Nazadnje nastavimo časovni korak $\Delta t$ in število časovnih korakov $n_t$, kot smo opisali v razdelku~\ref{sec:stabilnost}.
+	
+	\subsection{Začetni pogoj}
+	\subsection{Algoritem}
+	\newpage
 	% ============================================================
 	\section{Rezultati}
 	
@@ -90,13 +367,16 @@
 			%     \end{tabular}
 		% \end{table}
 	
+	\newpage
 	% ============================================================
 	\section{Zaključek}
 	
+	\newpage
 	% ============================================================
 	\begin{thebibliography}{9}
 		\bibitem{provatas}
 		N. Provatas, K. Elder, \emph{Phase-Field Methods in Materials Science and Engineering}, Wiley-VCH, 2010.
+		\bibitem{claude} Anthropic, \emph{Claude (Opus 5.5)} [veliki jezikovni model], 2026. Uporabljeno za razlago teoretičnih pojmov, pomoč pri iskanju napak v kodi, izris slik iz izračunanih podatkov in jezikovne popravke. Dostopno na: \url{https://claude.ai}.
 	\end{thebibliography}
 	
 \end{document}

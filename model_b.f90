@@ -27,8 +27,8 @@ program model_B
     character(len=64) :: filename
     ! inicializacija spremenljivk
     L = 80
-    nx = 402
-    ny = 402
+    nx = 102
+    ny = 102
     g = (nx - 2) / 100
     N = nx - 2 
     h = L / N
@@ -38,7 +38,7 @@ program model_B
     allocate(F_PREV(1:ny, 1:nx))
     allocate(Z(1:ny, 1:nx))
     t_end = 100
-    dt = 0.8_dp * ((h ** 4) / 32)
+    dt = ((h ** 4) / 32)
     nt = CEILING(t_end / dt) 
     dt = t_end / nt ! popravek casovnega koraka
     c1 = dt / dx ** 2
@@ -129,12 +129,6 @@ program model_B
             close(u)
         end if 
     end do
-
-    !open(newunit=u, file='end.data', status='replace', action='write')
-    !do j = 2, ny - 1
-    !    write(u, '(*(ES14.6, 1X))') F(j, 2:nx-1)
-    !end do
-    !close(u)
 
     deallocate(F, F_PREV, Z, seed)
 
