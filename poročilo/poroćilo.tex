@@ -330,6 +330,7 @@
 	\newpage
 	% ============================================================
 	\section{Implementacija}
+	V tem poglavju predstavimo uporabljena orodja, opišemo vhodne podatke in začetne pogoje ter podamo glavne algoritme modelov A in B. 
 	\subsection{Orodja}
 	Numerično metodo implementiramo v jeziku Fortran, kjer smo pri prevajanju uporabili zastavico za optimizacijo \texttt{-O3 -march=native} in dvojno natančnost pri realnih številih. Na podlagi podatkov, generiranih s programom v Fortranu, ustvarimo diagrame s pomočjo jezika Python. Celotna izvorna koda je dostopna na \url{https://github.com/abrodar/fazno-polje}.
 	
@@ -471,47 +472,127 @@
 		\end{algorithmic}
 	\end{algorithm}
 	
-	
-	
 	\newpage
 	% ============================================================
 	\section{Rezultati}
 	
-	\subsection{Časovni razvoj modela A}
+	V tem poglavju predstavimo rezultate meritev, primerjavo modelov in konvergenčno študijo.
 	
-	\subsection{Časovni razvoj modela B}
+	\subsection{Časovni razvoj modela A}
+	Pri časovnem razvoju modela A (slika~\ref{fig:rezultatiA}) začnemo z naključnim šumom pri $t = 0$, kjer velja $\max|\phi| = 0{,}004$. Čez eno časovno enoto, pri $t = 1$, se šum zgladi v majhne lise, vrednosti pa postanejo še manjše ($\max|\phi| = 0{,}0015$). Pri $t = 5$ in $t = 10$ opazimo, da se lise povečajo. Od $t = 20$ naprej velja $\max|\phi| = 1$. Dobimo jasne rdeče in modre domene, ločene s tankimi medfaznimi mejami. Proti koncu se modre domene krčijo in pri $t = 250$ in $t = 500$ je celotno območje rdeče ($\phi = 1$).
+	\begin{figure}[htbp]
+		\centering
+		\includegraphics[width=0.85\textwidth]{slike/rezultati_A.png}
+		\caption{Časovni razvoj faznega polja $\phi$ za model A pri $N = 400$. Rdeča barva pomeni $\phi > 0$, modra $\phi < 0$. Barvna lestvica vsake slike sega od $-\max|\phi|$ do $+\max|\phi|$, vrednost $\max|\phi|$ je v oklepaju.}
+		\label{fig:rezultatiA}
+	\end{figure}
+	
+																													\subsection{Časovni razvoj modela B}																			
+	Pri časovnem razvoju modela B (slika~\ref{fig:rezultatiB}) opazimo na začetku enak naključni šum kot pri modelu A, z $\max|\phi| = 0{,}004$. Čez eno časovno enoto se šum zgladi v lise, pri čemer se kot pri A zmanjša maksimalna vrednost faznega polja: $\max|\phi| = 0{,}001$. Od $t = 5$ do $t = 20$ lise ostanejo približno enako velike in se po obliki skoraj ne spreminjajo. Spreminja se le njihova jakost, od $\max|\phi| = 0{,}002$ do $\max|\phi| = 0{,}07$. Rast je precej počasnejša kot pri modelu A. Pri $t = 40$ nastanejo faze ($\max|\phi| = 0{,}95$), ki tvorijo labirint rdečih in modrih pasov. Od $t = 50$ do $t = 100$ pasovi postajajo širši in jih je manj. Obe fazi ves čas zavzemata približno enak delež območja. V nasprotju z modelom A nobena faza ne izgine.																							
+	\begin{figure}[htbp]
+		\centering
+		\includegraphics[width=0.85\textwidth]{slike/rezultati_B.png}
+		\caption{Časovni razvoj faznega polja $\phi$ za model B pri $N = 400$. Rdeča barva pomeni $\phi > 0$, modra $\phi < 0$. Barvna lestvica vsake slike sega od $-\max|\phi|$ do $+\max|\phi|$, vrednost $\max|\phi|$ je v oklepaju.}
+		\label{fig:rezultatiB}
+	\end{figure}
 	
 	\subsection{Primerjava modelov}
+	Slika~\ref{fig:povprecje} prikazuje povprečno vrednost faznega polja $\langle\phi\rangle$ v odvisnosti od časa za oba modela pri $N = 400$. Pri modelu A (modra krivulja) vrednost narašča in do $t = 250$ doseže $1$. To je isto, kar vidimo na sliki~\ref{fig:rezultatiA}: rdeča faza prevlada. Pri modelu B ostane vrednost ves čas $\langle\phi\rangle = 1{,}43 \cdot 10^{-5}$.
+	
+	Zakaj se pri modelu B povprečje faznega polja ohranja iz enega časovnega koraka v drugega, pri modelu A pa ne, lahko pokažemo na naslednji način.
+	
+	Povprečje faznega polja čez vsa vozlišča je enako
+	\begin{equation}
+		\langle\phi\rangle = \frac{1}{N^2}\sum_{i=1}^{N}\sum_{j=1}^{N}\phi_{i,j} = \frac{S}{N^2}, \qquad S = \sum_{i=1}^{N}\sum_{j=1}^{N}\phi_{i,j}.
+		\label{eq:povprecje}
+	\end{equation}
+	$N^2$ se nikoli ne spremeni, zato je dovolj, da pokažemo, da se $S$ ne spremeni. Če vzamemo poljubne vrednosti $Z_1, \dots, Z_N$ (najprej v 1D) in upoštevamo periodične robne pogoje $Z_0 = Z_N$ ter $Z_{N+1} = Z_1$, potem velja
+	\begin{equation}
+		\sum_{i=1}^{N}\left(Z_{i+1} - 2Z_i + Z_{i-1}\right) = 0.
+		\label{eq:vsota1D}
+	\end{equation}
+	To lahko opazimo, če vsoto razdelimo na tri dele:
+	\begin{equation}
+		\begin{aligned}
+			\sum_{i=1}^{N}\left(Z_{i+1} - 2Z_i + Z_{i-1}\right) &= \sum_{i=1}^{N} Z_{i+1} - 2\sum_{i=1}^{N} Z_i + \sum_{i=1}^{N} Z_{i-1}, \\
+			\sum_{i=1}^{N} Z_{i+1} &= Z_2 + \dots + Z_N + \underbrace{Z_{N+1}}_{=\,Z_1} = \sum_{i=1}^{N} Z_i, \\
+			\sum_{i=1}^{N} Z_{i-1} &= \underbrace{Z_0}_{=\,Z_N} + Z_1 + \dots + Z_{N-1} = \sum_{i=1}^{N} Z_i.
+		\end{aligned}
+	\end{equation}
+	Torej je celotna vsota
+	\begin{equation}
+		\sum_{i=1}^{N}\left(Z_{i+1} - 2Z_i + Z_{i-1}\right) = \sum_{i=1}^{N} Z_i - 2\sum_{i=1}^{N} Z_i + \sum_{i=1}^{N} Z_i = 0.
+	\end{equation}
+	
+	Enak rezultat dobimo, če obravnavamo dvodimenzionalni Laplaceov operator, saj enačba~\eqref{eq:vsota1D} velja za vsako vrstico in vsak stolpec posebej:
+	\begin{equation}
+		\sum_{j=1}^{N}\underbrace{\sum_{i=1}^{N}\left(Z_{i+1,j} - 2Z_{i,j} + Z_{i-1,j}\right)}_{=\,0} + \sum_{i=1}^{N}\underbrace{\sum_{j=1}^{N}\left(Z_{i,j+1} - 2Z_{i,j} + Z_{i,j-1}\right)}_{=\,0} = 0.
+		\label{eq:vsota2D}
+	\end{equation}
+	
+	V modelu B je pravilo posodabljanja faznega polja
+	\begin{equation}
+		\phi_{i,j} = \phi^{\text{prej}}_{i,j} + c_1\left(Z_{i+1,j} - 2Z_{i,j} + Z_{i-1,j}\right) + c_2\left(Z_{i,j+1} - 2Z_{i,j} + Z_{i,j-1}\right).
+	\end{equation}
+	Seštejemo obe strani po vseh vozliščih in upoštevamo enačbo~\eqref{eq:vsota2D}:
+	\begin{equation}
+		S^{\text{novi}} = S^{\text{prej}} + c_1 \cdot 0 + c_2 \cdot 0 = S^{\text{prej}},
+	\end{equation}
+	kjer sta $S^{\text{prej}}$ in $S^{\text{novi}}$ vsoti pred korakom in po njem. Vsota faznega polja je torej po vsakem koraku enaka, zato se tudi $\langle\phi\rangle$ ne spreminja. Kako izrazimo $Z$, pri tem ni pomembno. Ključno je le, da je sprememba $\phi$ v vsakem koraku enaka Laplaceovemu operatorju neke količine.
+	
+	Pri modelu A je pravilo posodabljanja
+	\begin{equation}
+		\begin{aligned}
+			\phi_{i,j} = \phi^{\text{prej}}_{i,j} &+ c_1\left(\phi^{\text{prej}}_{i+1,j} - 2\phi^{\text{prej}}_{i,j} + \phi^{\text{prej}}_{i-1,j}\right) \\
+			&+ c_2\left(\phi^{\text{prej}}_{i,j+1} - 2\phi^{\text{prej}}_{i,j} + \phi^{\text{prej}}_{i,j-1}\right) \\
+			&+ \Delta t\left(\phi^{\text{prej}}_{i,j} - \left(\phi^{\text{prej}}_{i,j}\right)^3\right).
+		\end{aligned}
+	\end{equation}
+	Vsota tokrat da
+	\begin{equation}
+		S^{\text{novi}} = S^{\text{prej}} + c_1 \cdot 0 + c_2 \cdot 0 + \Delta t\sum_{i=1}^{N}\sum_{j=1}^{N}\left(\phi^{\text{prej}}_{i,j} - \left(\phi^{\text{prej}}_{i,j}\right)^3\right).
+	\end{equation}
+	Nič ne zahteva, da je zadnji člen enak $0$. Če je na primer povsod $\phi = 0{,}5$, je vsak člen vsote enak $0{,}5 - 0{,}125 > 0$. Vsota faznega polja se v modelu A torej lahko spremeni, zato smo prej dobili $\langle\phi\rangle = 1$.
+	
+	Če povzamemo: pri modelu B se fazno polje v vozlišču spremeni le zaradi pretoka iz sosednjih vozlišč. Fazno polje se samo premika po domeni, njegova vsota pa se ne spremeni. Pri modelu A lahko člen $\phi - \phi^3$ doda ali odstrani $\phi$ v vsaki točki posebej, zato se skupna vsota lahko spremeni.
+
+	\begin{figure}[htbp]
+			\centering
+		\includegraphics[width=0.75\textwidth]{slike/rezultati_povprecje.png}
+		\caption{Povprečna vrednost faznega polja $\langle\phi\rangle$ v odvisnosti od časa za oba modela pri $N = 400$. Točke označujejo trenutke, ob katerih smo shranili polje.}
+		\label{fig:povprecje}
+	\end{figure}
 	
 	\subsection{Konvergenca}
-	% N = 100, 200, 400
+	Pri modelu A (slika~\ref{fig:konvergencaA}) so domene pri vseh $N$ enake oblike in na istih mestih. Razlike so vidne le pri $N = 100$: pri $t = 10$ so barve nekoliko bledejše. Pri $t = 50$ je majhna krožna domena desno spodaj pri $N = 100$ še opazno večja kot pri $N = 200$, pri $N = 400$ pa je od nje ostala le še pika.
 	
-	% Primer slike:
-	% \begin{figure}[htbp]
-		%     \centering
-		%     \includegraphics[width=0.8\textwidth]{slike/ime.png}
-		%     \caption{}
-		%     \label{fig:}
-		% \end{figure}
+	Pri modelu B (slika~\ref{fig:konvergencaB}) je labirint pasov pri vseh $N$ zelo podoben, pasovi so na istih mestih in podobne širine. Pri $N = 100$ se vzorec ponekod rahlo razlikuje. Pri $N = 200$ in $N = 400$ razlik ob nobenem času skoraj ni videti.
+	 
+	Rešitev torej z večanjem $N$ konvergira.
 	
-	% Primer tabele:
-	% \begin{table}[htbp]
-		%     \centering
-		%     \caption{}
-		%     \label{tab:}
-		%     \begin{tabular}{lcc}
-			%         \toprule
-			%          &  &  \\
-			%         \midrule
-			%          &  &  \\
-			%         \bottomrule
-			%     \end{tabular}
-		% \end{table}
+	
+	\begin{figure}[htbp]
+		\centering
+		\includegraphics[width=\textwidth]{slike/konvergenca_A_rez.png}
+		\caption{Fazno polje $\phi$ za model A pri $N = 100$, $200$ in $400$ ob izbranih časih. Vse slike imajo enako barvno lestvico od $-1$ (modro) do $1$ (rdeče).}
+		\label{fig:konvergencaA}
+	\end{figure}
+	
+	\begin{figure}[htbp]
+		\centering
+		\includegraphics[width=\textwidth]{slike/konvergenca_B_rez.png}
+		\caption{Fazno polje $\phi$ za model B pri $N = 100$, $200$ in $400$ ob izbranih časih. Vse slike imajo enako barvno lestvico od $-1$ (modro) do $1$ (rdeče).}
+		\label{fig:konvergencaB}
+	\end{figure}
 	
 	\newpage
 	% ============================================================
 	\section{Zaključek}
+	Z eksplicitno Eulerjevo metodo in centralnimi diferencami smo na periodični domeni z $L = 80$ rešili model A (Allen--Cahn) in model B (Cahn--Hilliard). Pri obeh modelih smo začeli iz enakega naključnega šuma, ki je bil enak tudi na vseh treh mrežah. Časovni korak smo izbrali z varnostnim faktorjem $0{,}8$ glede na pogoj stabilnosti, saj je bil model A pri koraku točno na meji nestabilen.
 	
+	Modela se bistveno razlikujeta. Pri modelu A faze nastanejo hitro, majhne domene se krčijo in izginejo, ena faza pa lahko prevlada nad celotnim območjem. Pri modelu B faze nastanejo pozneje in tvorijo labirint pasov, ki se s časom širijo, obe fazi pa ostaneta. Razlog je v ohranjanju: pri modelu B se povprečje faznega polja $\langle\phi\rangle$ ohranja do natančnosti zaokroževanja, kar smo pokazali tudi iz pravila posodabljanja, pri modelu A pa se ne.
+	
+	Vizualna konvergenčna študija je pokazala, da so rešitve pri $N = 100$, $200$ in $400$ skoraj enake. Majhne razlike so vidne le pri $N = 100$, zato je $N = 200$ za oba modela dovolj. Slabost eksplicitne metode je pogoj stabilnosti pri modelu B, kjer je $\Delta t \propto h^4$: pri $N = 400$ smo potrebovali $2{,}5$ milijona časovnih korakov.
 	\newpage
 	% ============================================================
 	\begin{thebibliography}{9}

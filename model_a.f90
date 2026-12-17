@@ -48,7 +48,7 @@ program model_a
     ! fiksiramo seme generatorja naključnih števil
     call random_seed(size=nseed) ! pridobi velikost tabele semena
     allocate(seed(nseed)) ! alociraj tabelo velikosti nseed
-    seed = 12345 ! nastavi vsa polja nove tabele na 12345
+    seed = 54321 ! nastavi vsa polja nove tabele na 12345
     call random_seed(put=seed) ! v vsakem zagonu programa uporabimo isto seme
    
     do i = 2, nx - 1, g
