@@ -37,7 +37,370 @@
 	\section{Matematični model}
 	
 	\subsection{Funkcional proste energije}
-	% F[phi], gostota proste energije (dvojna jama + gradientni člen)
+	Predpostavimo, da imamo binarno zlitino atomov A in B. Pri visokih temperaturah so atomi enakomerno pomešani med seboj. Nato zlitino ohladimo pod kritično temperaturo $T_c$. Stanje, v katerem so atomi enakomerno pomešani, nima več najnižje proste energije, zato se material razdeli na območja, bogata z A, in območja, bogata z B. Fazno polje $\phi$ je skalarno polje v prostoru in času, ki označuje, v katerem območju je točka. Izberemo konvencijo, da $\phi = 1$ označuje območje, bogato z A, $\phi = -1$ območje, bogato z B, $\phi = 0$ pa enakomerno mešanico obeh vrst atomov. Primer faznega polja je na sliki~\ref{fig:fazno_polje}.
+	
+	\begin{figure}[htbp]
+		\centering
+		\begin{tikzpicture}[scale=1.0]
+			\definecolor{cA}{HTML}{B2182B}
+			\definecolor{cB}{HTML}{2166AC}
+			% ---------- zgoraj: domena z obmocjem A v obmocju B ----------
+			\def\yc{5.5}   % sredina domene (y)
+			\def\s{0.3}    % sirina medfazne meje v profilu
+			\begin{scope}
+				\clip (0, 3.8) rectangle (8, 7.2);
+				\fill[cB] (0, 3.8) rectangle (8, 7.2);
+				% zvezen prehod: obroci od zunaj navznoter
+				\foreach \k in {0, ..., 24} {
+					\pgfmathsetmacro{\d}{0.6 - \k*0.05}
+					\pgfmathsetmacro{\p}{-tanh(\d/\s)}
+					\pgfmathsetmacro{\m}{100*abs(\p)}
+					\ifdim \p pt > 0pt
+					\fill[cA!\m!white] (4, \yc) ellipse ({2 + \d} and {1 + \d});
+					\else
+					\fill[cB!\m!white] (4, \yc) ellipse ({2 + \d} and {1 + \d});
+					\fi
+				}
+			\end{scope}
+			\draw[thick] (0, 3.8) rectangle (8, 7.2);
+			\node[white] at (4, \yc + 0.45) {\small A};
+			\node[white] at (4, \yc - 0.45) {\small $\phi = 1$};
+			\node[white] at (0.75, 6.75) {\small B};
+			\node[white] at (0.75, 6.35) {\small $\phi = -1$};
+			% crta, vzdolz katere risemo profil
+			\draw[dashed, thick] (0, \yc) -- (8, \yc);
+			% vodila navzdol do grafa
+			\foreach \x in {2, 6} {
+				\draw[gray, dotted] (\x, 3.8) -- (\x, 0.2);
+			}
+			% ---------- spodaj: profil phi vzdolz crte ----------
+			\def\yo{1.4}   % y, kjer je phi = 0
+			\fill[gray!15] (1.6, \yo - 1.15) rectangle (2.4, \yo + 1.15);
+			\fill[gray!15] (5.6, \yo - 1.15) rectangle (6.4, \yo + 1.15);
+			\draw[->] (0, \yo) -- (8.4, \yo) node[right] {$x$};
+			\draw[->] (0, \yo - 1.3) -- (0, \yo + 1.45) node[above] {$\phi$};
+			\foreach \v/\lab in {-1/{-1}, 1/{1}} {
+				\draw[gray, dashed] (0, \yo + \v) -- (8, \yo + \v);
+				\draw (0.08, \yo + \v) -- (-0.08, \yo + \v) node[left] {\small $\lab$};
+			}
+			\node[left] at (-0.08, \yo) {\small $0$};
+			\draw[very thick, black, domain=0:8, samples=200, smooth]
+			plot (\x, {\yo + tanh(max(-6, min(6, (\x - 2)/\s))) - tanh(max(-6, min(6, (\x - 6)/\s))) - 1});
+			\node[font=\small, align=center] at (2, \yo - 1.6) {medfazna\\meja};
+			\node[font=\small, align=center] at (6, \yo - 1.6) {medfazna\\meja};
+		\end{tikzpicture}
+		\caption{Shematski prikaz faznega polja. Zgoraj: območje, bogato z A ($\phi = 1$, rdeče), je obdano z območjem, bogatim z B ($\phi = -1$, modro), med njima pa je tanka medfazna meja.}
+		\label{fig:fazno_polje}
+	\end{figure}
+	
+	Pri konstantni temperaturi se sistem nagiba k stanju z najnižjo prosto energijo
+	\begin{equation}
+		F = E - TS.
+	\end{equation}
+	Energija $E$ je nižja, kadar so atomi iste vrste postavljeni skupaj, zato daje prednost ločevanju. Entropija $S$ je večja, kadar obstaja več možnih razporeditev atomov, kar velja za pomešano stanje. Ker v $F$ nastopa z negativnim predznakom, daje entropija prednost mešanju. Temperatura $T$ določa, kako močno vpliva entropija. Pri nizkih temperaturah prevlada energija in zlitina se loči, pri visokih pa prevlada entropija in zlitina ostane pomešana.
+	
+	Entropija je definirana kot
+	\begin{equation}
+		S = k_B \ln W,
+	\end{equation}
+	kjer je $k_B$ Boltzmannova konstanta, $W$ pa število mikrostanj (razporeditev atomov), ki pripadajo danemu makrostanju.
+	
+	Predpostavimo mrežo z $N$ vozlišči, na katerih je $N_A$ atomov vrste A in $N_B$ atomov vrste B (slika~\ref{fig:mreza_atomov}). 
+	
+	\begin{figure}[htbp]
+		\centering
+		\begin{tikzpicture}[scale=0.9]
+			\definecolor{cA}{HTML}{B2182B}
+			\definecolor{cB}{HTML}{2166AC}
+			% razporeditev (vrstice od zgoraj navzdol, 1 = A, 0 = B)
+			\def\vrstice{{{1,0,0,1,0},{0,1,1,0,1},{1,0,1,0,0},{0,1,1,1,0},{1,0,0,1,1}}}
+			% ---------- levo: mreza ----------
+			% vezi med sosednjimi vozlisci in nadaljevanje mreze (crtkano)
+			\foreach \k in {0, ..., 4} {
+				\draw[gray!60] (0, \k) -- (4, \k);
+				\draw[gray!60] (\k, 0) -- (\k, 4);
+				\draw[gray!60, dashed] (-0.6, \k) -- (0, \k);
+				\draw[gray!60, dashed] (4, \k) -- (4.6, \k);
+				\draw[gray!60, dashed] (\k, -0.6) -- (\k, 0);
+				\draw[gray!60, dashed] (\k, 4) -- (\k, 4.6);
+			}
+			% odebeljene vezi oznacenega atoma
+			\draw[line width=1.6pt] (1, 2) -- (3, 2);
+			\draw[line width=1.6pt] (2, 1) -- (2, 3);
+			% atomi
+			\foreach \r in {0, ..., 4} {
+				\foreach \c in {0, ..., 4} {
+					\pgfmathtruncatemacro{\a}{\vrstice[\r][\c]}
+					\ifnum\a=1
+					\fill[cA] (\c, 4 - \r) circle (0.28);
+					\node[white, font=\footnotesize] at (\c, 4 - \r) {A};
+					\else
+					\fill[cB] (\c, 4 - \r) circle (0.28);
+					\node[white, font=\footnotesize] at (\c, 4 - \r) {B};
+					\fi
+				}
+			}
+			\draw[line width=1.2pt] (2, 2) circle (0.36);
+			\draw[gray, dashed] (2, 2) circle (1.45);
+			% ---------- desno: povecava ----------
+			\def\cx{8.6}
+			\def\d{1.5}
+			\draw[gray, dashed] (\cx, 2) circle (2.15);
+			\draw[->, gray, thick] (4.85, 2.35) to[out=20, in=160] (6.4, 2.35);
+			\draw[line width=1.6pt] (\cx - \d, 2) -- (\cx + \d, 2);
+			\draw[line width=1.6pt] (\cx, 2 - \d) -- (\cx, 2 + \d);
+			\foreach \x/\y/\t in {0/0/A, 0/1/A, 0/-1/A, -1/0/B, 1/0/B} {
+				\if A\t
+				\fill[cA] (\cx + \x*\d, 2 + \y*\d) circle (0.34);
+				\else
+				\fill[cB] (\cx + \x*\d, 2 + \y*\d) circle (0.34);
+				\fi
+				\node[white, font=\small] at (\cx + \x*\d, 2 + \y*\d) {\t};
+			}
+			\draw[line width=1.2pt] (\cx, 2) circle (0.43);
+			\node[font=\footnotesize] at (\cx + 0.42, 2 + 0.75) {AA};
+			\node[font=\footnotesize] at (\cx + 0.42, 2 - 0.75) {AA};
+			\node[font=\footnotesize] at (\cx - 0.75, 2 + 0.3) {AB};
+			\node[font=\footnotesize] at (\cx + 0.75, 2 + 0.3) {AB};
+			\node at (\cx, -0.55) {$z = 4$};
+		\end{tikzpicture}
+		\caption{Mreža z $N$ vozlišči, na katerih so atomi A (rdeče) in B (modro). Vsako vozlišče ima $z = 4$ najbližje sosede.}
+		\label{fig:mreza_atomov}
+	\end{figure}
+	
+	Vsako vozlišče je zasedeno, zato velja
+	\begin{equation}
+		N = N_A + N_B.
+	\end{equation}
+	Atomi iste vrste so med seboj nerazločljivi, zato je število različnih razporeditev enako številu načinov, na katere izberemo $N_A$ vozlišč za atome A:
+	\begin{equation}
+		W = \binom{N}{N_A} = \frac{N!}{N_A!\,N_B!}.
+	\end{equation}
+	To vstavimo v definicijo entropije:
+	\begin{equation}
+		S = k_B \ln\left(\frac{N!}{N_A!\,N_B!}\right) = k_B\left[\ln N! - \ln N_A! - \ln N_B!\right].
+	\end{equation}
+	Ker je $N$ zelo velik, lahko uporabimo Stirlingovo aproksimacijo
+	\begin{equation}
+		\ln N! \approx N \ln N - N
+	\end{equation}
+	in dobimo
+	\begin{equation}
+		\begin{aligned}
+			S &\approx k_B\left[N\ln N - N - N_A\ln N_A + N_A - N_B\ln N_B + N_B\right] \\
+			&= k_B\left[N\ln N - N_A\ln N_A - N_B\ln N_B\right] \\
+			&= k_B\left[(N_A + N_B)\ln N - N_A\ln N_A - N_B\ln N_B\right] \\
+			&= -k_B\left[N_A\ln\frac{N_A}{N} + N_B\ln\frac{N_B}{N}\right],
+		\end{aligned}
+	\end{equation}
+	kjer smo v drugi vrstici upoštevali $N = N_A + N_B$. Delež atomov A označimo z $X_A = N_A/N$, delež atomov B pa z $X_B = N_B/N = 1 - X_A$. Entropija je torej
+	\begin{equation}
+		S = -k_B N\left[X_A\ln X_A + X_B\ln X_B\right].
+	\end{equation}
+	Za en mol atomov ($N = N_\mathrm{Av}$, kjer je $N_\mathrm{Av}$ Avogadrova konstanta, in $N_\mathrm{Av}k_B = R$) dobimo
+	\begin{equation}
+		S = -R\left[X_A\ln X_A + X_B\ln X_B\right].
+	\end{equation}
+	
+	Sedaj predpostavimo, da ima vsak atom v mreži $z$ najbližjih sosedov; na primeru s slike~\ref{fig:mreza_atomov} je $z = 4$. Če vezi štejemo po atomih, vsako vez štejemo dvakrat, enkrat z vsakega konca, zato je število vseh vezi v mreži enako
+	\begin{equation}
+		\frac{zN}{2}.
+	\end{equation}
+	Predpostavimo še, da so atomi razporejeni naključno, neodvisno od svojih sosedov (približek povprečnega polja). Potem je verjetnost, da je naključno izbrana vez AA, BB oziroma AB, enaka
+	\begin{equation}
+		\begin{aligned}
+			p_{AA} &= X_A X_A = X_A^2, \\
+			p_{BB} &= X_B X_B = (1 - X_A)^2, \\
+			p_{AB} &= X_A X_B + X_B X_A = 2X_A(1 - X_A),
+		\end{aligned}
+	\end{equation}
+	kjer smo pri $p_{AB}$ upoštevali, da je vez lahko A--B ali B--A. Preverimo, da je vsota verjetnosti enaka $1$:
+	\begin{equation}
+		\begin{aligned}
+			p_{AA} + p_{BB} + p_{AB} &= X_A^2 + (1 - 2X_A + X_A^2) + (2X_A - 2X_A^2) \\
+			&= 1.
+		\end{aligned}
+	\end{equation}
+	
+	Na podlagi tega zapišemo pričakovano število vezi vsake vrste:
+	\begin{equation}
+		\begin{aligned}
+			N_{AA} &= \frac{zN}{2}X_A^2, \\
+			N_{BB} &= \frac{zN}{2}(1 - X_A)^2, \\
+			N_{AB} &= \frac{zN}{2}\cdot 2X_A(1 - X_A) = zN\,X_A(1 - X_A).
+		\end{aligned}
+	\end{equation}
+	Nato zapišemo energijo kot vsoto energij vseh vezi:
+	\begin{equation}
+		\begin{aligned}
+			E &= N_{AA}E_{AA} + N_{BB}E_{BB} + N_{AB}E_{AB} \\
+			&= \frac{zN}{2}X_A^2 E_{AA} + \frac{zN}{2}(1 - X_A)^2 E_{BB} + zN\,X_A(1 - X_A)E_{AB}.
+		\end{aligned}
+	\end{equation}
+	Kvadrata zapišemo kot $X_A^2 = X_A - X_A(1 - X_A)$ in $(1 - X_A)^2 = (1 - X_A) - X_A(1 - X_A)$:
+	\begin{equation}
+		\begin{aligned}
+			E &= \frac{zN}{2}E_{AA}\bigl[X_A - X_A(1 - X_A)\bigr] + \frac{zN}{2}E_{BB}\bigl[(1 - X_A) - X_A(1 - X_A)\bigr] + zN\,X_A(1 - X_A)E_{AB} \\
+			&= \frac{zN}{2}E_{AA}X_A + \frac{zN}{2}E_{BB}(1 - X_A) + X_A(1 - X_A)\left[zN\,E_{AB} - \frac{zN}{2}E_{AA} - \frac{zN}{2}E_{BB}\right] \\
+			&= \frac{zN}{2}\bigl[E_{AA}X_A + E_{BB}(1 - X_A)\bigr] + zN\,X_A(1 - X_A)\left[E_{AB} - \frac{E_{AA} + E_{BB}}{2}\right].
+		\end{aligned}
+	\end{equation}
+	Izraz v zadnjem oklepaju označimo z
+	\begin{equation}
+		\varepsilon = E_{AB} - \frac{E_{AA} + E_{BB}}{2}.
+	\end{equation}
+	Prvi člen je energija popolnoma ločenih atomov A in B, drugi pa dodatna energija zaradi mešanja. Če je $\varepsilon > 0$, je vez AB energijsko neugodnejša od povprečja vezi AA in BB, zato zlitina teži k ločevanju. Za en mol atomov ($N = N_\mathrm{Av}$) dobimo energijo mešanja $\Omega\,X_A(1 - X_A)$, kjer je $\Omega = zN_\mathrm{Av}\,\varepsilon$.
+	
+	Ker je $N_A = X_A N$, $N_B = X_B N$ in $N_{AB} = zN\,X_A(1 - X_A)$, lahko energijo zapišemo tudi kot
+	\begin{equation}
+		E = \underbrace{\frac{z}{2}\left(N_A E_{AA} + N_B E_{BB}\right)}_{\text{linearni člen}} + \underbrace{N_{AB}\,\varepsilon}_{\text{člen mešanja}}.
+	\end{equation}
+	Opazimo, da se linearni člen ne spremeni, ne glede na to, kako razporedimo atome, saj število atomov A in B vedno ostane enako. Spremeni se le člen mešanja, saj se pri prerazporeditvi atomov spremeni število vezi AB. Zato linearni člen ne vpliva na to, katera razporeditev ima najnižjo energijo, in ga lahko izpustimo.
+	
+	Končno lahko združimo ugotovitve za entropijo in energijo s prosto energijo $F = E - TS$. Prosto energijo na mol zapišemo kot:
+	\begin{equation}
+		f(X_A) = \Omega\,X_A(1 - X_A) + RT\left[X_A\ln X_A + (1 - X_A)\ln(1 - X_A)\right].
+	\end{equation}
+	
+	Prvi odvod proste energije je
+	\begin{equation}
+		\begin{aligned}
+			f'(X_A) &= \Omega - 2\Omega X_A + RT\ln X_A + RT - \frac{RT}{1 - X_A} \\
+			&\quad - RT\ln(1 - X_A) + \frac{RT\,X_A}{1 - X_A} \\
+			&= \Omega(1 - 2X_A) + RT - \frac{RT(1 - X_A)}{1 - X_A} + RT\ln\frac{X_A}{1 - X_A} \\
+			&= \Omega(1 - 2X_A) + RT\ln\frac{X_A}{1 - X_A},
+		\end{aligned}
+	\end{equation}
+	drugi odvod pa
+	\begin{equation}
+		f''(X_A) = -2\Omega + RT\,\frac{1 - X_A}{X_A}\cdot\frac{1}{(1 - X_A)^2} = -2\Omega + \frac{RT}{X_A(1 - X_A)}.
+	\end{equation}
+	
+	Če v prvi odvod vstavimo $X_A = 1 - X_B$, dobimo
+	\begin{equation}
+		\begin{aligned}
+			f'(1 - X_B) &= \Omega\bigl(1 - 2(1 - X_B)\bigr) + RT\ln\frac{1 - X_B}{1 - 1 + X_B} \\
+			&= \Omega(2X_B - 1) + RT\ln\frac{1 - X_B}{X_B},
+		\end{aligned}
+	\end{equation}
+	kar je ravno $-f'(X_B)$. Pri $X_A = X_B = \tfrac12$ to pomeni $f'(\tfrac12) = -f'(\tfrac12)$, torej
+	\begin{equation}
+		f'(\tfrac12) = 0,
+	\end{equation}
+	zato je $X_A = \tfrac12$ vedno ekstrem. Vrsto ekstrema določa drugi odvod:
+	\begin{equation}
+		f''(\tfrac12) = -2\Omega + 4RT.
+	\end{equation}
+	\begin{itemize}
+		\item $f''(\tfrac12) = 0$: $2\Omega = 4RT$, od koder dobimo kritično temperaturo
+		\begin{equation}
+			T_c = \frac{\Omega}{2R}.
+		\end{equation}
+		\item $f''(\tfrac12) > 0$: $4RT > 2\Omega$ oziroma $T > T_c$. Pri $X_A = \tfrac12$ je minimum, zato zlitina ostane pomešana.
+		\item $f''(\tfrac12) < 0$: $T < T_c$. Pri $X_A = \tfrac12$ je maksimum, zato se zlitina loči.
+	\end{itemize}
+	Potek proste energije pri različnih temperaturah je prikazan na sliki~\ref{fig:prosta_energija}.
+	
+	\begin{figure}[htbp]
+		\centering
+		\begin{tikzpicture}[scale=1.0]
+			\definecolor{cVisoka}{HTML}{D6604D}
+			\definecolor{cNizka}{HTML}{4393C3}
+			\definecolor{cZeloNizka}{HTML}{2166AC}
+			% f(x) = 2x(1-x) + t[x ln x + (1-x) ln(1-x)], v enotah R T_c (Omega = 2 R T_c), t = T/T_c
+			% osi
+			\draw[->] (0, -2.8) -- (8.4, -2.8) node[right] {$X_A$};
+			\draw[->] (0, -2.8) -- (0, 1.9) node[above] {$f$};
+			\draw[gray!40] (0, 0) -- (8, 0);
+			\node[left] at (0, 0) {\small $0$};
+			\foreach \x/\lab in {0/{0}, 4/{\tfrac12}, 8/{1}} {
+				\draw (\x, -2.72) -- (\x, -2.88) node[below] {\small $\lab$};
+			}
+			% krivulje
+			\draw[cVisoka, thick] plot[smooth] coordinates {(0.032,-0.163) (0.080,-0.332) (0.160,-0.549) (0.256,-0.756) (0.368,-0.953) (0.496,-1.138) (0.640,-1.311) (0.800,-1.471) (1.000,-1.634) (1.250,-1.795) (1.500,-1.921) (1.750,-2.020) (2.000,-2.099) (2.250,-2.161) (2.500,-2.209) (2.750,-2.247) (3.000,-2.276) (3.250,-2.297) (3.500,-2.311) (3.750,-2.320) (4.000,-2.322) (4.250,-2.320) (4.500,-2.311) (4.750,-2.297) (5.000,-2.276) (5.250,-2.247) (5.500,-2.209) (5.750,-2.161) (6.000,-2.099) (6.250,-2.020) (6.500,-1.921) (6.750,-1.795) (7.000,-1.634) (7.200,-1.471) (7.360,-1.311) (7.504,-1.138) (7.632,-0.953) (7.744,-0.756) (7.840,-0.549) (7.920,-0.332) (7.968,-0.163)};
+			\draw[black, thick, dashed] plot[smooth] coordinates {(0.032,-0.127) (0.080,-0.253) (0.160,-0.412) (0.256,-0.558) (0.368,-0.692) (0.496,-0.813) (0.640,-0.921) (0.800,-1.016) (1.000,-1.106) (1.250,-1.188) (1.500,-1.245) (1.750,-1.285) (2.000,-1.311) (2.250,-1.329) (2.500,-1.340) (2.750,-1.346) (3.000,-1.350) (3.250,-1.351) (3.500,-1.352) (3.750,-1.352) (4.000,-1.352) (4.250,-1.352) (4.500,-1.352) (4.750,-1.351) (5.000,-1.350) (5.250,-1.346) (5.500,-1.340) (5.750,-1.329) (6.000,-1.311) (6.250,-1.285) (6.500,-1.245) (6.750,-1.188) (7.000,-1.106) (7.200,-1.016) (7.360,-0.921) (7.504,-0.813) (7.632,-0.692) (7.744,-0.558) (7.840,-0.412) (7.920,-0.253) (7.968,-0.127)};
+			\draw[cNizka, thick] plot[smooth] coordinates {(0.032,-0.090) (0.080,-0.175) (0.160,-0.275) (0.256,-0.359) (0.368,-0.430) (0.496,-0.487) (0.640,-0.531) (0.800,-0.560) (1.000,-0.579) (1.250,-0.581) (1.500,-0.570) (1.750,-0.549) (2.000,-0.524) (2.250,-0.497) (2.500,-0.470) (2.750,-0.445) (3.000,-0.424) (3.250,-0.406) (3.500,-0.392) (3.750,-0.384) (4.000,-0.382) (4.250,-0.384) (4.500,-0.392) (4.750,-0.406) (5.000,-0.424) (5.250,-0.445) (5.500,-0.470) (5.750,-0.497) (6.000,-0.524) (6.250,-0.549) (6.500,-0.570) (6.750,-0.581) (7.000,-0.579) (7.200,-0.560) (7.360,-0.531) (7.504,-0.487) (7.632,-0.430) (7.744,-0.359) (7.840,-0.275) (7.920,-0.175) (7.968,-0.090)};
+			\draw[cZeloNizka, thick] plot[smooth] coordinates {(0.032,-0.035) (0.080,-0.057) (0.160,-0.069) (0.256,-0.062) (0.368,-0.039) (0.496,0.001) (0.640,0.055) (0.800,0.122) (1.000,0.213) (1.250,0.329) (1.500,0.444) (1.750,0.554) (2.000,0.657) (2.250,0.751) (2.500,0.834) (2.750,0.906) (3.000,0.966) (3.250,1.013) (3.500,1.047) (3.750,1.067) (4.000,1.074) (4.250,1.067) (4.500,1.047) (4.750,1.013) (5.000,0.966) (5.250,0.906) (5.500,0.834) (5.750,0.751) (6.000,0.657) (6.250,0.554) (6.500,0.444) (6.750,0.329) (7.000,0.213) (7.200,0.122) (7.360,0.055) (7.504,0.001) (7.632,-0.039) (7.744,-0.062) (7.840,-0.069) (7.920,-0.057) (7.968,-0.035)};
+			% minimumi pod T_c
+			\foreach \x/\y in {1.158/-0.582, 6.842/-0.582} { \fill[cNizka] (\x, \y) circle (0.07); }
+			\foreach \x/\y in {0.170/-0.069, 7.830/-0.069} { \fill[cZeloNizka] (\x, \y) circle (0.07); }
+			% oznake
+			\node[above, font=\small] at (4, -2.32) {$T > T_c$};
+			\node[above, font=\small] at (4, -1.35) {$T = T_c$};
+			\node[above, font=\small] at (4, -0.38) {$T < T_c$};
+			\node[above, font=\small] at (4, 1.07) {$T \ll T_c$};
+		\end{tikzpicture}
+		\caption{Shematski prikaz proste energije regularne raztopine pri različnih temperaturah. Nad $T_c$ ima $f$ en minimum pri $X_A = \tfrac12$ in zlitina ostane pomešana. Pod $T_c$ ima dva minimuma (pike), ki ustrezata območju, bogatemu z B, in območju, bogatemu z A. Pri $T = T_c$ (črtkano) je $f''(\tfrac12) = 0$.}
+		\label{fig:prosta_energija}
+	\end{figure}
+	
+	Enačbi modelov A in B uporabljata prosto energijo v obliki polinoma, zato $f$ razvijemo v Taylorjevo vrsto okoli $X_A = \tfrac12$. Najprej sestavo zapišemo s faznim poljem:
+	\begin{equation}
+		X_A = \frac{1 + \phi}{2}, \qquad 1 - X_A = \frac{1 - \phi}{2}, \qquad \phi = 2X_A - 1.
+	\end{equation}
+	Tako $\phi = 0$ ustreza enakomerni mešanici, $\phi = \pm 1$ pa čistemu A oziroma B.
+	
+	Energijski del je
+	\begin{equation}
+		\Omega\,X_A(1 - X_A) = \Omega\,\frac{1 + \phi}{2}\cdot\frac{1 - \phi}{2} = \Omega\,\frac{1 - \phi + \phi - \phi^2}{4} = \frac{\Omega(1 - \phi^2)}{4}.
+	\end{equation}
+	Entropijski del je
+	\begin{equation}
+		\begin{aligned}
+			&X_A\ln X_A + (1 - X_A)\ln(1 - X_A) \\
+			&\quad = \frac{1 + \phi}{2}\ln\frac{1 + \phi}{2} + \frac{1 - \phi}{2}\ln\frac{1 - \phi}{2} \\
+			&\quad = \frac{1 + \phi}{2}\ln(1 + \phi) - \frac{1 + \phi}{2}\ln 2 + \frac{1 - \phi}{2}\ln(1 - \phi) - \frac{1 - \phi}{2}\ln 2 \\
+			&\quad = \frac12\bigl[(1 + \phi)\ln(1 + \phi) + (1 - \phi)\ln(1 - \phi)\bigr] - \ln 2.
+		\end{aligned}
+	\end{equation}
+	
+	Logaritma razvijemo v Taylorjevo vrsto okoli $\phi = 0$:
+	\begin{equation}
+		g(\phi) \approx g(0) + \frac{g'(0)}{1!}\phi + \frac{g''(0)}{2!}\phi^2 + \frac{g'''(0)}{3!}\phi^3 + \frac{g''''(0)}{4!}\phi^4.
+	\end{equation}
+	Za $g(\phi) = \ln(1 + \phi)$ so odvodi
+	\begin{equation}
+		g' = \frac{1}{1 + \phi}, \quad g'' = -\frac{1}{(1 + \phi)^2}, \quad g''' = \frac{2}{(1 + \phi)^3}, \quad g'''' = -\frac{6}{(1 + \phi)^4},
+	\end{equation}
+	pri $\phi = 0$ torej $1$, $-1$, $2$ in $-6$. Sledi
+	\begin{equation}
+		\ln(1 + \phi) = \phi - \frac{\phi^2}{2} + \frac{\phi^3}{3} - \frac{\phi^4}{4} + O(\phi^5),
+	\end{equation}
+	vrsto za $\ln(1 - \phi)$ pa dobimo, če $\phi$ zamenjamo z $-\phi$:
+	\begin{equation}
+		\ln(1 - \phi) = -\phi - \frac{\phi^2}{2} - \frac{\phi^3}{3} - \frac{\phi^4}{4} + O(\phi^5).
+	\end{equation}
+	Vrsti pomnožimo z $(1 + \phi)$ oziroma $(1 - \phi)$ in obdržimo člene do $\phi^4$:
+	\begin{equation}
+		\begin{aligned}
+			(1 + \phi)\ln(1 + \phi) &= \phi + \phi^2 - \frac{\phi^2}{2} - \frac{\phi^3}{2} + \frac{\phi^3}{3} + \frac{\phi^4}{3} - \frac{\phi^4}{4} + O(\phi^5) \\
+			&= \phi + \frac{\phi^2}{2} - \frac{\phi^3}{6} + \frac{\phi^4}{12} + O(\phi^5), \\
+			(1 - \phi)\ln(1 - \phi) &= -\phi + \phi^2 - \frac{\phi^2}{2} + \frac{\phi^3}{2} - \frac{\phi^3}{3} + \frac{\phi^4}{3} - \frac{\phi^4}{4} + O(\phi^5) \\
+			&= -\phi + \frac{\phi^2}{2} + \frac{\phi^3}{6} + \frac{\phi^4}{12} + O(\phi^5).
+		\end{aligned}
+	\end{equation}
+	Ko ju seštejemo, se lihe potence izničijo:
+	\begin{equation}
+		(1 + \phi)\ln(1 + \phi) + (1 - \phi)\ln(1 - \phi) \approx \phi^2 + \frac{\phi^4}{6}.
+	\end{equation}
+	
+	Vse skupaj vstavimo v prosto energijo:
+	\begin{equation}
+		\begin{aligned}
+			f &\approx \frac{\Omega(1 - \phi^2)}{4} + RT\left[\frac12\left(\phi^2 + \frac{\phi^4}{6}\right) - \ln 2\right] \\
+			&= \frac{\Omega}{4} - \frac{\Omega}{4}\phi^2 + \frac{RT}{2}\left(\phi^2 + \frac{\phi^4}{6}\right) - RT\ln 2 \\
+			&= C - \frac{\Omega}{4}\phi^2 + \frac{RT}{2}\phi^2 + \frac{RT}{12}\phi^4,
+		\end{aligned}
+	\end{equation}
+	kjer je $C = \frac{\Omega}{4} - RT\ln 2$ konstanta, ki ni odvisna od $\phi$, zato jo lahko izpustimo. Z $\Omega = 2RT_c$ dobimo
+	\begin{equation}
+		f(\phi) \approx -\frac{RT_c}{2}\phi^2 + \frac{RT}{2}\phi^2 + \frac{RT}{12}\phi^4 = \frac{R(T - T_c)}{2}\phi^2 + \frac{RT}{12}\phi^4.
+	\end{equation}
+	To je ravno Landauova oblika proste energije
+	\begin{equation}
+		f(\phi) = \frac{a_2}{2}\phi^2 + \frac{a_4}{4}\phi^4, \qquad a_2 = R(T - T_c), \qquad a_4 = \frac{RT}{3}.
+	\end{equation}
+	Pod kritično temperaturo je $a_2 < 0$ in $f$ ima obliko dvojne jame.
 	
 	\subsection{Variacijski odvod}
 	% dF/dphi
